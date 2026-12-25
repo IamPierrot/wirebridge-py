@@ -99,6 +99,12 @@ plugins=$(tshark -G folders | sed -n 's/^Personal Plugins:[[:space:]]*//p')
 test -n "$plugins" && mkdir -p "$plugins/epan" && uv run wirebridge build -o "$plugins/epan/wirebridge_py.so"
 ```
 
+To test the adapter from this checkout without changing your profile:
+
+```sh
+sh tests/dissect.sh ./wirebridge_py.so
+```
+
 Start Wireshark or TShark from the shell with `WIREBRIDGE_SCRIPTS` set. For multiple scripts, separate absolute paths with `:`. Unconfigured files, the working directory and `PYTHONPATH` are not import paths. Use one Python adapter per host. Rebuild if you move the SDK or change Python or Wireshark ABIs.
 
 ### 4. Test the plugin
@@ -118,3 +124,30 @@ Expected output:
 
 In Wireshark, try `wbdemo.seq == 7`. If the plugin is missing, inspect `ldd wirebridge_py.so` for unresolved dependencies. If the protocol is missing, check `WIREBRIDGE_SCRIPTS`, stderr and duplicate names. A failed import or setup disables the bundle.
 
+## Examples and reference
+
+- [Minimal recognition](examples/minimal.py), [MMT](examples/mmt.py), [nested fields](examples/nested.py), [explicit values and expert info](examples/fields.py)
+- [Heuristics](examples/heuristic.py), [multiple protocols](examples/multi.py), [state](examples/state.py), [preferences](examples/preferences.py), [TCP](examples/tcp.py), [child calls](examples/child.py)
+- [API and limits](docs/api.md), [state and caching](docs/state.md), [ownership and trust](docs/architecture.md), [Go and Wirego migration](docs/wirego-migration.md)
+
+## Development
+
+```sh
+uv sync --locked
+uv run -m unittest discover -s tests
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DPython3_EXECUTABLE="$(uv run python -c 'import sys; print(sys.executable)')"
+cmake --build build
+ctest --test-dir build --output-on-failure
+sh tests/abi.sh
+sh tests/sanitize.sh
+PYTHONMALLOC=debug sh tests/dissect.sh build/wirebridge_py.so
+sh tests/package.sh
+uv build
+```
+
+Use `uv build` to create the source distribution and wheel under `dist/`. The native runtime is a separate system dependency. Publish only after review, merge, a matching release tag and passing host checks. Never upload plugin binaries with paths tied to a developer's environment.
+
+## License
+
+[MIT](LICENSE). Wireshark and linked libraries retain their own license terms.

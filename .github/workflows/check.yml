@@ -1,0 +1,41 @@
+name: Python EPAN plugin
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - name: Install host and build tools
+        run: pacman -Syu --noconfirm --needed git clang cmake python uv wireshark-cli lua
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Test SDK, plugin and installed wheel without Go
+        run: |
+          useradd -m tester
+          chown -R tester "$GITHUB_WORKSPACE"
+          runuser -u tester -- env CC=${{ matrix.cc }} UV_PYTHON=/usr/bin/python3.14 bash -euc '
+            if command -v go; then echo "Expected a Python-only build environment"; exit 1; fi
+            pkg-config --modversion wireshark | grep "^5\.0\."
+            uv run --no-project python -V | grep "^Python 3\.14\."
+            cmake -S native -B "$HOME/native" -DCMAKE_INSTALL_PREFIX="$HOME/.local" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF
+            cmake --build "$HOME/native"
+            cmake --install "$HOME/native"
+            export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig" LD_LIBRARY_PATH="$HOME/.local/lib"
+            uv sync --locked
+            uv run --no-sync -m unittest discover -s tests
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPython3_EXECUTABLE="$UV_PYTHON"
+            cmake --build build
+            ctest --test-dir build --output-on-failure
+            sh tests/abi.sh
+            sh tests/sanitize.sh
+            PYTHONMALLOC=debug sh tests/dissect.sh build/wirebridge_py.so
+            sh tests/package.sh
+          '
