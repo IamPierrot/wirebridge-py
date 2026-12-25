@@ -1,0 +1,12 @@
+/.deps/
+/.venv/
+/build*/
+/dist/
+__pycache__/
+*.py[cod]
+*.so
+*.so.*
+*.o
+*.pcap
+*.pcapng
+*.egg-info/
