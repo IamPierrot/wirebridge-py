@@ -4,7 +4,7 @@
 
 WireBridge Python will let authors write Wireshark and TShark dissectors in Python. A native EPAN plugin embeds CPython in the host process and links `libwirebridge.so.1`. No Go runtime, IPC, ZMQ or subprocess belongs in the packet path. Keep Python and Go builds independent.
 
-**Planning only:** this checkout contains `TASK.md` and `AGENTS.md`. The SDK, adapter, tests and build scripts below are planned. Start with the smallest unblocked item in `TASK.md` §1. Do not claim parity from the proposal.
+Read `TASK.md` for the acceptance gates. Use `uv` for Python commands and keep the SDK and examples free of third-party runtime dependencies.
 
 ## Architecture & Data Flow
 
@@ -15,7 +15,7 @@ WireBridge Python will let authors write Wireshark and TShark dissectors in Pyth
 
 ## Key Directories
 
-| Planned path | Responsibility |
+| Path | Responsibility |
 | --- | --- |
 | `src/wirebridge/` | Pure Python models, validation, registry, cache and state. Keep importable without native libraries. |
 | `adapter/` | C23 plugin entry, CPython embedding, callbacks, ownership and diagnostics. Only this layer includes both Python and EPAN headers. |
@@ -27,7 +27,7 @@ WireBridge Python will let authors write Wireshark and TShark dissectors in Pyth
 Record the baseline before implementation:
 
 ```sh
-python3 --version
+uv run --no-project --python 3.14 python --version
 python3-config --embed --cflags --ldflags
 cc --version
 cmake --version
@@ -61,7 +61,7 @@ No lint command is configured. `TASK.md` §4 leaves the user build command and s
 ## Important Files
 
 - Read `TASK.md` before editing. §3 proposes the API; §§4–9 define acceptance gates. Record blockers with the failing command, error and required environment.
-- `native/include/wirebridge/{bridge,plugin}.h` define the ABI and plugin exports. `TASK.md` specifies commit `63ba14f0bb60b646f9abb4fc5397340ddca4a2c74c7aa0c9d32a86c78f529c47`, but the `v1.0.0` tag resolves to `4b28bef6d28a`. Reconcile the pin in §1 before adding the submodule. Both use `WB_ABI_VERSION` 1.
+- `native/include/wirebridge/{bridge,plugin}.h` define the ABI and plugin exports. The v1.0.0 tag is `4b28bef6d28a`, `WB_ABI_VERSION` 1. See `docs/architecture.md` for the pin audit.
 - Keep `README.md`, `docs/api.md`, examples and tests aligned with public changes. Record ownership and interpreter limits in `docs/architecture.md`, parity and attribution in `docs/wirego-migration.md`. Preserve the MIT license once added. Do not copy Wirego source.
 
 ## Runtime/Tooling Preferences

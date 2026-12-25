@@ -10,7 +10,7 @@ trusted .py scripts ──import──► embedded CPython ──► Python regi
 Wireshark EPAN ◄── libwirebridge.so.1 ◄── C23 adapter ──► C-owned descriptors/result batch
 ```
 
-**Status:** Not implemented. All milestones below are unchecked. This is a separate release from `wirebridge-go`; do not alter the Go SDK or claim Python parity until every gate passes. Target baseline: Linux amd64, Wireshark 5.0, CPython 3.14, C23, CMake 3.21+. Pin `wirebridge-native` v1.0.0 (commit `63ba14f0bb60b646f9abb4fc5397340ddca4a2c74c7aa0c9d32a86c78f529c47`, `WB_ABI_VERSION` 1) unless a documented compatibility check requires a newer pin. Verify exact versions in Section 1.
+**Baseline:** Linux amd64, Wireshark 5.0, CPython 3.14, C23, CMake 3.21+. The `wirebridge-native` v1.0.0 tag is `4b28bef6d28aa987f541c58d744780632a5419d1e4b295c514a92bdca497c328` (`WB_ABI_VERSION` 1); see [the compatibility audit](docs/architecture.md). Keep Python and Go builds independent.
 
 ### Release Scope
 
