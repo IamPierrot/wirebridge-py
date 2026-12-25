@@ -1,0 +1,31 @@
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[project]
+name = "wirebridge-py"
+version = "0.1.0b1"
+description = "Build native Wireshark and TShark dissectors with embedded CPython"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: System :: Networking :: Monitoring",
+]
+
+[project.scripts]
+wirebridge = "wirebridge.cli:main"
+
+[project.urls]
+Repository = "https://github.com/IamPierrot/wirebridge-py"
+Documentation = "https://github.com/IamPierrot/wirebridge-py/tree/main/docs"
+Issues = "https://github.com/IamPierrot/wirebridge-py/issues"
+
+[tool.uv.build-backend]
+module-name = "wirebridge"
+source-include = ["docs/**", "examples/**", "tests/**", "CMakeLists.txt"]
