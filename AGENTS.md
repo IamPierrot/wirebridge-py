@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-WireBridge Python will let authors write Wireshark and TShark dissectors in Python. A native EPAN plugin embeds CPython in the host process and links `libwirebridge.so.1`. No Go runtime, IPC, ZMQ or subprocess belongs in the packet path. Keep Python and Go builds independent.
+WireBridge Python lets authors write Wireshark and TShark dissectors in Python. A native EPAN plugin embeds CPython in the host process and links `libwirebridge.so.1`. No Go runtime, IPC, ZMQ or subprocess belongs in the packet path. Keep Python and Go builds independent.
 
 Read `TASK.md` for the acceptance gates. Use `uv` for Python commands and keep the SDK and examples free of third-party runtime dependencies.
 
@@ -18,7 +18,7 @@ Read `TASK.md` for the acceptance gates. Use `uv` for Python commands and keep t
 | Path | Responsibility |
 | --- | --- |
 | `src/wirebridge/` | Pure Python models, validation, registry, cache and state. Keep importable without native libraries. |
-| `adapter/` | C23 plugin entry, CPython embedding, callbacks, ownership and diagnostics. Only this layer includes both Python and EPAN headers. |
+| `src/wirebridge/_adapter/` | C23 plugin entry, CPython embedding, callbacks, ownership and diagnostics. Only this layer includes both Python and EPAN headers. |
 | `native/` | Pinned `wirebridge-native` submodule. Change shared C upstream first; never copy its sources or headers here. |
 | `tests/`, `examples/` | Deterministic captures, isolated host checks and runnable trusted dissectors. |
 
@@ -35,19 +35,22 @@ pkg-config --modversion wireshark wirebridge
 tshark -v
 ```
 
-Planned root commands, **not runnable yet**:
+From the repository root:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build
 ctest --test-dir build --output-on-failure
-PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py'
+uv sync --locked
+uv run -m unittest discover -s tests
 sh tests/abi.sh
 sh tests/sanitize.sh
-sh tests/dissect.sh "$plugin"  # path to the built adapter .so
+PYTHONMALLOC=debug sh tests/dissect.sh build/wirebridge_py.so
+sh tests/package.sh
+uv build
 ```
 
-No lint command is configured. `TASK.md` §4 leaves the user build command and script configuration mechanism open. Document both when implemented.
+No lint command is configured. `uv run wirebridge build -o wirebridge_py.so` builds from the installed SDK. Set `WIREBRIDGE_SCRIPTS` to colon-separated absolute paths to trusted `.py` files before starting the host.
 
 ## Code Conventions & Common Patterns
 
@@ -60,9 +63,10 @@ No lint command is configured. `TASK.md` §4 leaves the user build command and s
 
 ## Important Files
 
-- Read `TASK.md` before editing. §3 proposes the API; §§4–9 define acceptance gates. Record blockers with the failing command, error and required environment.
+- Read `TASK.md` before editing. §§4–9 define acceptance gates. Record blockers with the failing command, error and required environment.
+- `pyproject.toml` defines the `wirebridge` CLI in `src/wirebridge/cli.py`. Keep package and `_adapter/plugin.c` versions aligned. `registry.py` freezes specs; `runtime.py` handles callback dispatch and `state.py` owns replay.
 - `native/include/wirebridge/{bridge,plugin}.h` define the ABI and plugin exports. The v1.0.0 tag is `4b28bef6d28a`, `WB_ABI_VERSION` 1. See `docs/architecture.md` for the pin audit.
-- Keep `README.md`, `docs/api.md`, examples and tests aligned with public changes. Record ownership and interpreter limits in `docs/architecture.md`, parity and attribution in `docs/wirego-migration.md`. Preserve the MIT license once added. Do not copy Wirego source.
+- Keep `README.md`, `docs/api.md`, examples and tests aligned with public changes. Record ownership and interpreter limits in `docs/architecture.md`, parity and attribution in `docs/wirego-migration.md`. Preserve the MIT license. Do not copy Wirego source.
 
 ## Runtime/Tooling Preferences
 

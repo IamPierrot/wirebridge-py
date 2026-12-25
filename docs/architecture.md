@@ -21,3 +21,22 @@ Scripts are as privileged as native plugins. Only launch the host with an enviro
 | Cache and state | Per-protocol Python storage. Capture init and cleanup clear it. Preference changes publish immutable snapshots and invalidate stale cached results. |
 
 Host callbacks are synchronous. Match has no state. Python validates accepted results before marshalling; the native core checks the whole batch again before changing columns or trees. A decline is normal. Exceptions, invalid data and bridge failures have distinct statuses. Diagnostics are bounded and omit packet contents and exception text. Python never calls EPAN. Child calls run after Python returns, so the adapter holds no GIL across native child dissection.
+
+## Cost and safety checks
+
+On the baseline host, dispatching the 13-byte `examples/mmt.py` packet with caching off took 12.9–13.5 µs per call across three runs of 10,000 calls. This includes Python validation and packing, not EPAN, packet copying or C marshalling. Reproduce from the checkout:
+
+```sh
+uv run python - <<'PY'
+import timeit
+import examples.mmt
+from wirebridge.registry import _registry, Packet
+from wirebridge.runtime import Runtime
+
+runtime = Runtime(_registry.freeze())
+packet = Packet(bytes(13), number=1)
+print(timeit.repeat("runtime.dispatch(0, -1, packet)", number=10000, repeat=3, globals=globals()))
+PY
+```
+
+`sh tests/sanitize.sh` checks 10,000 mixed dispatches and 1,000 partial conversion failures with ASan, UBSan and the Python debug allocator. The harness checks reference counts and cleanup. LeakSanitizer is disabled because the interpreter and registry intentionally survive process shutdown. This check does not prove zero process-exit leaks. See [API limits](api.md#limits-at-a-glance) and [state budgets](state.md).
